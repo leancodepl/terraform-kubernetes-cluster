@@ -127,3 +127,19 @@ variable "istio_config" {
   })
   default = {}
 }
+
+variable "gateway_api_crds_version" {
+  description = <<-EOT
+    Gateway API CRD version (standard channel) to install, for example "1.5.1".
+    null (default) installs the version vendored in charts/gateway-api-crds (see its appVersion).
+    When set, standard-install.yaml for that version is downloaded from the kubernetes-sigs/gateway-api
+    GitHub release during plan. Ignored when install_gateway_api_crds = "none".
+  EOT
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.gateway_api_crds_version == null || can(regex("^v?\\d+\\.\\d+\\.\\d+$", trimspace(var.gateway_api_crds_version)))
+    error_message = "gateway_api_crds_version must be a semantic version (for example 1.5.1 or v1.5.1) when set."
+  }
+}

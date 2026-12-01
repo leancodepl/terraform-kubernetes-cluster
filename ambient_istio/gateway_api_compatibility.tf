@@ -1,5 +1,5 @@
 # compatibility.gateway_api.mode:
-# - enforced: installed Gateway API version (vendored chart appVersion or unmanaged CRD bundle-version)
+# - enforced: installed Gateway API version (gateway_api_crds_version, vendored chart appVersion, or unmanaged CRD bundle-version)
 #   must be >= required version from Istio release args or compatibility.gateway_api.min_version_override.
 # - skip: do not enforce Gateway API version compatibility.
 locals {
@@ -28,7 +28,7 @@ locals {
     trimspace(tostring(local.gateway_api_crd_object.metadata.annotations["gateway.networking.k8s.io/bundle-version"])),
     null,
   )
-  gateway_api_installed_version_raw = var.install_gateway_api_crds == "none" ? local.gateway_api_unmanaged_bundle_version_raw : local.gateway_api_vendored_version_raw
+  gateway_api_installed_version_raw = var.install_gateway_api_crds == "none" ? local.gateway_api_unmanaged_bundle_version_raw : coalesce(local.gateway_api_crds_version_override, local.gateway_api_vendored_version_raw)
 
   gateway_api_semver_pattern = "^[0-9]+\\.[0-9]+\\.[0-9]+$"
 
@@ -86,6 +86,7 @@ resource "terraform_data" "gateway_api_compatibility_guard" {
     istio_version                    = local.istio_chart_version
     istio_minor_version              = local.istio_minor_version
     install_gateway_api_crds         = var.install_gateway_api_crds
+    gateway_api_crds_version         = local.gateway_api_crds_version_override
     gateway_api_compatibility        = var.compatibility.gateway_api.mode
     gateway_api_min_version_override = var.compatibility.gateway_api.min_version_override
   }
@@ -138,7 +139,7 @@ resource "terraform_data" "gateway_api_compatibility_guard" {
         local.gateway_api_required_version_raw,
         local.istio_minor_version,
         ) : format(
-        "Vendored gateway-api-crds chart is too old. Installed (chart appVersion): %s, required: %s for Istio %s. Update charts/gateway-api-crds/Chart.yaml (version + appVersion) and charts/gateway-api-crds/templates/standard-install.yaml, or set compatibility.gateway_api.mode = \"skip\".",
+        "Gateway API CRDs installed by this module are too old. Installed: %s, required: %s for Istio %s. Set gateway_api_crds_version to a newer release, or set compatibility.gateway_api.mode = \"skip\".",
         local.gateway_api_installed_version_raw,
         local.gateway_api_required_version_raw,
         local.istio_minor_version,

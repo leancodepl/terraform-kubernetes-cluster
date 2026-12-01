@@ -210,3 +210,97 @@ run "invalid_support_status_url_fails_validation" {
 
   expect_failures = [var.compatibility]
 }
+
+run "gateway_crds_version_override_satisfies_requirement" {
+  command = plan
+
+  variables {
+    gateway_api_crds_version = "1.5.1"
+    compatibility = {
+      kubernetes = {
+        mode = "skip"
+      }
+      gateway_api = {
+        mode                 = "enforced"
+        min_version_override = "v1.5.1"
+      }
+    }
+  }
+
+  plan_options {
+    refresh = false
+    target  = [terraform_data.gateway_api_compatibility_guard]
+  }
+}
+
+run "vendored_crds_too_old_without_version_override_fails" {
+  command = plan
+
+  variables {
+    compatibility = {
+      kubernetes = {
+        mode = "skip"
+      }
+      gateway_api = {
+        mode                 = "enforced"
+        min_version_override = "v1.5.1"
+      }
+    }
+  }
+
+  plan_options {
+    refresh = false
+    target  = [terraform_data.gateway_api_compatibility_guard]
+  }
+
+  expect_failures = [terraform_data.gateway_api_compatibility_guard]
+}
+
+run "gateway_crds_version_override_downloads_upstream_manifest" {
+  command = plan
+
+  variables {
+    gateway_api_crds_version = "v1.5.1"
+    compatibility = {
+      kubernetes = {
+        mode = "skip"
+      }
+      gateway_api = {
+        mode = "skip"
+      }
+    }
+  }
+
+  plan_options {
+    refresh = false
+    target  = [data.http.gateway_api_crds]
+  }
+
+  assert {
+    condition     = strcontains(data.http.gateway_api_crds[0].response_body, "gateway.networking.k8s.io/bundle-version: v1.5.1")
+    error_message = "Downloaded manifest is not Gateway API v1.5.1."
+  }
+}
+
+run "invalid_gateway_crds_version_fails_validation" {
+  command = plan
+
+  variables {
+    gateway_api_crds_version = "latest"
+    compatibility = {
+      kubernetes = {
+        mode = "skip"
+      }
+      gateway_api = {
+        mode = "skip"
+      }
+    }
+  }
+
+  plan_options {
+    refresh = false
+    target  = [terraform_data.gateway_api_compatibility_guard]
+  }
+
+  expect_failures = [var.gateway_api_crds_version]
+}
