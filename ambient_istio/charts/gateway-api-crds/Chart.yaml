@@ -7,6 +7,8 @@ type: application
 # Both version and appVersion track the Gateway API release version.
 # To update, bump these and re-download the CRDs:
 #   curl -sL https://github.com/kubernetes-sigs/gateway-api/releases/download/v<VERSION>/standard-install.yaml \
-#     -o templates/standard-install.yaml
+#     -o files/standard-install.yaml
+# To install a different version without changing this default, set the module
+# variable gateway_api_crds_version instead.
 version: 1.4.0
 appVersion: "1.4.0"

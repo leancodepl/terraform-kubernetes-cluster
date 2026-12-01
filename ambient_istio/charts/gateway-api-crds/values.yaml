@@ -1,2 +1,6 @@
 nameOverride: ""
 fullnameOverride: ""
+
+# Full upstream standard-install.yaml content. Set by the ambient_istio module when
+# gateway_api_crds_version is provided; empty means the vendored files/standard-install.yaml is used.
+manifest: ""
