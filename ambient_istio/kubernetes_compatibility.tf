@@ -4,10 +4,13 @@
 # - skip: do not enforce Kubernetes compatibility matrix checks.
 locals {
   istio_support_status_http_status = try(data.http.istio_support_status[0].status_code, null)
-  istio_support_matrix = local.kubernetes_validation_enabled ? try(
+  # No outer "enabled ? ... : []" conditional: Terraform rejects it because the decoded YAML is a
+  # tuple of a different length than []. When validation is disabled the data source has count = 0,
+  # so the index fails and try() falls back to [].
+  istio_support_matrix = try(
     yamldecode(data.http.istio_support_status[0].response_body),
     [],
-  ) : []
+  )
 
   istio_support_entries_for_minor = [
     for entry in local.istio_support_matrix : entry
