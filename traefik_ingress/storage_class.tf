@@ -1,4 +1,6 @@
 resource "kubernetes_storage_class" "traefik_acme" {
+  count = local.use_lets_encrypt ? 1 : 0
+
   metadata {
     name   = "traefik-acme"
     labels = local.ns_labels

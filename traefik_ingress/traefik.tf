@@ -9,15 +9,20 @@ locals {
   }
   traefik_config_aks = {
     "ingressRoute.dashboard.enabled"                       = false,
-    "persistence.accessMode"                               = "ReadWriteMany",
-    "persistence.enabled"                                  = true,
-    "persistence.size"                                     = "1Gi",
-    "persistence.storageClass"                             = kubernetes_storage_class.traefik_acme.metadata[0].name,
     "ports.web.redirectTo"                                 = "websecure",
     "providers.kubernetesIngress.publishedService.enabled" = true,
 
     "service.annotations.service\\.beta\\.kubernetes\\.io/azure-load-balancer-resource-group" = var.plugin.cluster_resource_group_name,
     "service.spec.loadBalancerIP"                                                             = azurerm_public_ip.traefik_public_ip.ip_address,
+  }
+  # The volume only stores ACME certificates, it is not needed without Let's Encrypt.
+  traefik_config_persistence = local.use_lets_encrypt ? {
+    "persistence.accessMode"   = "ReadWriteMany",
+    "persistence.enabled"      = true,
+    "persistence.size"         = "1Gi",
+    "persistence.storageClass" = kubernetes_storage_class.traefik_acme[0].metadata[0].name,
+    } : {
+    "persistence.enabled" = false,
   }
   traefik_config_tls = local.use_lets_encrypt ? {
     "ports.websecure.tls.enabled"      = true,
@@ -34,7 +39,7 @@ locals {
 }
 
 locals {
-  traefik_config = merge(local.traefik_resources, local.traefik_config_logging, var.config, local.traefik_config_aks, local.traefik_config_tls)
+  traefik_config = merge(local.traefik_resources, local.traefik_config_logging, var.config, local.traefik_config_aks, local.traefik_config_persistence, local.traefik_config_tls)
 
   traefik_le_args = local.use_lets_encrypt ? [
     "--certificatesresolvers.le.acme.storage=/data/acme.json",
