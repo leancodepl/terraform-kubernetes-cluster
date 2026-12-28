@@ -37,3 +37,18 @@ terraform import module.monitoring.kubernetes_namespace_v1.main monitoring
 | `traefik_ingress`  | `kubernetes_namespace_v1.traefik`      | `traefik`      |
 | `cluster_domain`   | `kubernetes_namespace_v1.external_dns` | `external-dns` |
 
+## Migrating Traefik ACME storage to CSI (v0.30.0)
+
+The `traefik_ingress` module creates the `traefik-acme-csi` StorageClass (`file.csi.azure.com`) instead of the
+in-tree `traefik-acme` one (`kubernetes.io/azure-file`), which AKS
+[stops supporting on March 19, 2027](https://github.com/Azure/AKS/issues/6145).
+
+New clusters need no action. On existing clusters, move the Traefik volume to CSI **before** upgrading: the storage class
+of an existing PVC cannot be changed, so the Helm release would fail to upgrade. To preserve the certificates, create a
+static PV and PVC for the existing file share and set `persistence.existingClaim`.
+
+If the `traefik-acme-csi` StorageClass already exists in the cluster, import it:
+
+```bash
+terraform import module.<name>.kubernetes_storage_class_v1.traefik_acme_csi traefik-acme-csi
+```

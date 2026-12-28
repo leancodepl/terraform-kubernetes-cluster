@@ -12,7 +12,7 @@ locals {
     "persistence.accessMode"                               = "ReadWriteMany",
     "persistence.enabled"                                  = true,
     "persistence.size"                                     = "1Gi",
-    "persistence.storageClass"                             = kubernetes_storage_class_v1.traefik_acme.metadata[0].name,
+    "persistence.storageClass"                             = kubernetes_storage_class_v1.traefik_acme_csi.metadata[0].name,
     "ports.web.redirections.entryPoint.to"                 = "websecure",
     "ports.web.redirections.entryPoint.scheme"             = "https",
     "ports.web.redirections.entryPoint.permanent"          = true,
